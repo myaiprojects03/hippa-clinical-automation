@@ -1,0 +1,87 @@
+{
+  "name": "HIPAA Lab Gating (FHIR DiagnosticReport -> Pause Orders)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lab-diagnostic-report",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "node-webhook-lab-gating",
+      "name": "HIPAA Lab Gating (FHIR DiagnosticReport -> Pause Orders) Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "webhookId": "lab-gating-webhook"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/api/v1/labs/webhook",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.body }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "node-fastapi-lab-gating",
+      "name": "FastAPI Lab Gating",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        540,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "node-respond-lab-gating",
+      "name": "Respond Zero-PHI Receipt",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        860,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "HIPAA Lab Gating (FHIR DiagnosticReport -> Pause Orders) Webhook": {
+      "main": [
+        [
+          {
+            "node": "FastAPI Lab Gating",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FastAPI Lab Gating": {
+      "main": [
+        [
+          {
+            "node": "Respond Zero-PHI Receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": true
+}

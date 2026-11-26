@@ -1,0 +1,74 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: hipaa-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-hipaa_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hipaa_local_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-hipaa_orchestrator}
+    ports:
+      - "5432:5432"
+    volumes:
+      - hipaa_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-hipaa_user} -d ${POSTGRES_DB:-hipaa_orchestrator}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: hipaa-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - hipaa_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  hapi-fhir:
+    image: hapiproject/hapi:latest
+    container_name: hipaa-hapi-fhir
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      hapi.fhir.fhir_version: R4
+      hapi.fhir.allow_multiple_delete: "true"
+      hapi.fhir.expunge_enabled: "true"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/fhir/metadata > /dev/null || exit 1"]
+      interval: 20s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    container_name: hipaa-n8n
+    restart: unless-stopped
+    ports:
+      - "${N8N_PORT:-5678}:5678"
+    environment:
+      - N8N_HOST=${N8N_HOST:-localhost}
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=${N8N_PROTOCOL:-http}
+      - WEBHOOK_URL=${WEBHOOK_URL:-http://localhost:5678/}
+      - N8N_SECURE_COOKIE=false
+      - GENERIC_TIMEZONE=Asia/Karachi
+      - N8N_DIAGNOSTICS_ENABLED=false
+      - N8N_PERSONALIZATION_ENABLED=false
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - hipaa_n8n_data:/home/node/.n8n
+
+volumes:
+  hipaa_pgdata:
+  hipaa_redis_data:
+  hipaa_n8n_data:

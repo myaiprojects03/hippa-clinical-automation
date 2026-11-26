@@ -1,0 +1,81 @@
+{
+  "name": "HIPAA Intake -> PHI Vault -> Groq Triage -> FHIR -> Zero-PHI Trello",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "connecteam-intake",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "node-webhook-connecteam",
+      "name": "Connecteam Intake Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "webhookId": "connecteam-intake-webhook"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/api/v1/intake/connecteam",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.body }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "node-fastapi-intake",
+      "name": "FastAPI PHI Gateway + AI Triage + FHIR + Trello",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [540, 300],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "node-respond-intake",
+      "name": "Respond Zero-PHI Receipt",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [860, 300]
+    }
+  ],
+  "connections": {
+    "Connecteam Intake Webhook": {
+      "main": [
+        [
+          {
+            "node": "FastAPI PHI Gateway + AI Triage + FHIR + Trello",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FastAPI PHI Gateway + AI Triage + FHIR + Trello": {
+      "main": [
+        [
+          {
+            "node": "Respond Zero-PHI Receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": true
+}
