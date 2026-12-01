@@ -1,5 +1,7 @@
 # Free demo deployment (Vercel)
 
+Live: dashboard https://hipaa-frontend-two.vercel.app, API https://hipaa-backend.vercel.app (`/docs`).
+
 | Part | Host |
 | :--- | :--- |
 | Frontend: dashboard, mock pharmacy portal, browser agent (`/api/portal-agent`, serverless Chromium) | Vercel project `hipaa-frontend`, root `frontend/` |

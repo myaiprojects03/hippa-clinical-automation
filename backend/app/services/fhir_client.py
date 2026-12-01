@@ -309,6 +309,9 @@ class FhirClient:
 
     async def post_diagnostic_report(self, report: dict[str, Any]) -> str:
         """Store an incoming lab DiagnosticReport so guardrail lab-recency checks see it."""
+        # Stamp receipt time: servers with duplicate-resource checks (e.g. the public HAPI) reject
+        # a repeat of an identical report, and a re-sent lab is still a new event to us.
+        report = {**report, "issued": report.get("issued") or datetime.now(UTC).isoformat()}
         async with httpx.AsyncClient(timeout=15.0) as client:
             resp = await client.post(
                 f"{self.base_url}/DiagnosticReport", json=report, headers=self._headers
