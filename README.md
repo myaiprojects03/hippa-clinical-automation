@@ -81,6 +81,8 @@ An abnormal lab moves any pending case to `lab_review_required`.
 
 ## Running it
 
+Hosted demo on Vercel: see [DEPLOY.md](DEPLOY.md).
+
 **Prerequisites:** Docker, Python 3.11 + [uv](https://docs.astral.sh/uv/), Node 20, a Groq API key, and a Trello board with the 7 lists below.
 
 ```bash
@@ -89,12 +91,12 @@ docker compose up -d               # postgres, redis, hapi-fhir, n8n
 
 cd backend
 uv sync
-uv run playwright install chromium
-uv run uvicorn app.main:app --port 8000 --workers 1   # single worker: paused portal sessions live in-process
+uv run uvicorn app.main:app --port 8000
 
 cd ../frontend
 npm install
 npm run dev                        # http://localhost:3000
+# frontend/.env.local: PORTAL_AGENT_SECRET (same as .env) and CHROME_EXECUTABLE_PATH (any Chromium)
 ```
 
 Import the n8n workflows once (they call the backend at `host.docker.internal:8000`):

@@ -18,7 +18,7 @@ dependencies = [
     "spacy>=3.7.5,<3.9.0",
     "httpx>=0.28.0,<1.0.0",
     "groq>=0.13.0,<1.0.0",
-    "playwright>=1.48,<2",
+    "en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl",
     "fastembed>=0.4,<1",
 ]
 

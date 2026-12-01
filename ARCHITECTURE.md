@@ -96,9 +96,9 @@ flowchart TB
 | **FastAPI Backend** (`backend/`) | Python 3.11 (`uv`), `:8000` | PHI redaction & AES-256 vault, Groq triage wrapper, HAPI FHIR client, deterministic guardrails, dual-mode pharmacy execution, lab gating, SOP RAG API, audit log API |
 | **n8n Orchestrator** (`n8n/`) | Docker (`n8nio/n8n`), `:5678` | Visual workflow orchestration: receives Connecteam/Lab webhooks, routes through FastAPI, monitors/syncs Trello board transitions, handles retries |
 | **Next.js App** (`frontend/`) | Node 20, `:3000` | Hosts both the **Clinician HITL Approval Dashboard** (`/`, `/cases/[caseId]`, `/audit`) and the **Mock Legacy Compounding Pharmacy Portal** (`/mock-pharmacy/*`) |
-| **Playwright Worker** | Python Playwright (headless/headed Chromium) | Logs into `/mock-pharmacy`, re-hydrates demographics from `patient_vault`, fills multi-ingredient formulations, runs DOM assertions, captures screenshot, pauses in Redis until HITL approval |
+| **Portal browser agent** | Next.js route `/api/portal-agent` (puppeteer-core + serverless Chromium), driven by `playwright_agent.py` | Logs into `/mock-pharmacy` with demographics from `patient_vault`, fills multi-ingredient formulations; FastAPI checks the review page against the EMR Rx, stores the screenshot in Redis and pauses. On approval it fills again, re-verifies, then submits |
 | **PostgreSQL + `pgvector`** | Docker (`pgvector/pgvector:pg16`), `:5432` | Stores encrypted `patient_vault`, operational `clinical_cases`, append-only `audit_logs`, and 384-dim `sop_chunks` embeddings |
-| **Redis** | Docker (`redis:7-alpine`), `:6379` | Stores HITL pause/resume state (`hitl:{case_id}`) and clinician approval signals for Playwright execution |
+| **Redis** | Docker (`redis:7-alpine`), `:6379` | Stores HITL pause/resume state (`hitl:{case_id}`), clinician decisions, pre-submit screenshots and rotated Trello OAuth tokens |
 | **HAPI FHIR R4** | Docker (`hapiproject/hapi`), `:8080` | Local HL7/FHIR R4 EMR sandbox supporting `Patient`, `DocumentReference`, `MedicationRequest`, and `DiagnosticReport` |
 | **Trello (Free Tier)** | Cloud REST API | Non-PHI Kanban board (`Clinical Triage`, `Refill Queue`, `Urgent Escalation`, `Approved for Pharmacy`, `Hold - Clinical Review`, `Lab Review Required`, `Completed / Shipped`) |
 

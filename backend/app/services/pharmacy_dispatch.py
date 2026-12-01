@@ -212,7 +212,7 @@ async def decide_hitl(
         known_identifiers=ids,
     )
 
-    order_id = await resume_portal_submission(case_id, redis)
+    order_id = await resume_portal_submission(case_id, redis, ids)
     med_id = case.fhir_med_request_id or ""
     if order_id:
         await fhir.update_medication_status(med_id, "active", pharmacy_order_id=order_id)

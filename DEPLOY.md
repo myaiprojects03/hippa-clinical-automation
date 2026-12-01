@@ -1,62 +1,49 @@
-# Free demo deployment
+# Free demo deployment (Vercel)
 
-| Part | Host | URL |
-| :--- | :--- | :--- |
-| Frontend (dashboard + mock pharmacy portal) | Vercel Hobby | `https://<project>.vercel.app` |
-| Backend, Postgres, Redis, HAPI FHIR, n8n | Oracle Cloud Always Free VM (Ampere A1, 4 OCPU / 24 GB) | `https://api.<DOMAIN>`, `https://n8n.<DOMAIN>` |
+| Part | Host |
+| :--- | :--- |
+| Frontend: dashboard, mock pharmacy portal, browser agent (`/api/portal-agent`, serverless Chromium) | Vercel project `hipaa-frontend`, root `frontend/` |
+| Backend: FastAPI | Vercel project `hipaa-backend`, root `backend/` (Python 3.12, `app/main.py` auto-detected) |
+| Postgres + pgvector | Neon (Vercel Marketplace, free) |
+| Redis (HITL state, screenshots, rotated Trello tokens) | Upstash (Vercel Marketplace, free) |
+| FHIR R4 | Public HAPI test server `https://hapi.fhir.org/baseR4` (anyone can read it) |
+| n8n | Not hosted. The dashboard's **Send Test Data** page posts to the same backend endpoints the n8n webhooks call. |
 
-Synthetic data only: none of these free tiers sign a HIPAA BAA.
+Synthetic data only: none of these free tiers sign a HIPAA BAA, and the public FHIR server is world-readable.
 
-## 1. Oracle VM
+## How the HITL pause works without a long-lived server
 
-1. Create an instance: **Ubuntu 24.04**, shape **VM.Standard.A1.Flex** (4 OCPU, 24 GB), 100 GB boot volume, and add your SSH public key.
-   If you see "Out of capacity", try another availability domain or retry later.
-2. Networking → the VCN's default Security List → add Ingress rules for TCP **80** and **443** from `0.0.0.0/0`.
-3. On the VM:
+Dispatch runs the browser agent once: it fills the portal, the backend checks every review field against the
+EMR prescription, and a screenshot is stored in Redis. The browser then closes. On **Approve**, the agent fills
+the portal again from the same prescription, re-checks every field, and clicks Submit only if all of them still
+match.
 
-```bash
-# Oracle's Ubuntu images block everything except 22 in iptables
-sudo iptables -I INPUT 6 -p tcp -m multiport --dports 80,443 -m state --state NEW -j ACCEPT
-sudo netfilter-persistent save
+## Environment variables
 
-curl -fsSL https://get.docker.com | sudo sh
-sudo usermod -aG docker $USER && newgrp docker
+**hipaa-backend**
 
-git clone https://github.com/myaiprojects03/hippa-clinical-automation.git hipaa && cd hipaa
-cp .env.example .env   # then edit, see below
-docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
-```
+| Variable | Value |
+| :--- | :--- |
+| `DATABASE_URL` | Neon **unpooled** URL rewritten as `postgresql+asyncpg://USER:PASS@HOST/DB?ssl=require` (asyncpg rejects `sslmode`/`channel_binding`) |
+| `REDIS_URL` | Upstash `rediss://default:TOKEN@HOST:6379` |
+| `FHIR_BASE_URL` | `https://hapi.fhir.org/baseR4` |
+| `FRONTEND_URL` | `https://<frontend>.vercel.app` (CORS) |
+| `MOCK_PHARMACY_URL` | `https://<frontend>.vercel.app/mock-pharmacy` |
+| `PORTAL_AGENT_URL` | `https://<frontend>.vercel.app/api/portal-agent` |
+| `PORTAL_AGENT_SECRET` | random string, same value as in the frontend |
+| `PHARMACY_API_URL` | `https://<backend>.vercel.app/api/v1/pharmacy/mock-api/orders` |
+| `PHI_AES256_KEY`, `GROQ_*`, `TRELLO_*` | as in `.env` |
 
-`.env` values specific to the server:
+**hipaa-frontend**: `NEXT_PUBLIC_API_URL=https://<backend>.vercel.app` and `PORTAL_AGENT_SECRET`.
 
-```
-DOMAIN=<ip-with-dashes>.sslip.io          # e.g. 129-146-1-2.sslip.io, no DNS setup needed
-FRONTEND_URL=https://<project>.vercel.app
-POSTGRES_PASSWORD=<new random password>   # also update DATABASE_URL to match
-PHI_AES256_KEY=<new key>
-```
+Local runs of the agent need `CHROME_EXECUTABLE_PATH` (any Chromium) and `PORTAL_AGENT_SECRET` in
+`frontend/.env.local`.
 
-Caddy gets HTTPS certificates automatically. Check: `curl https://api.<DOMAIN>/health`.
-
-## 2. n8n
-
-Open `https://n8n.<DOMAIN>`, create the owner account, then import and activate the workflows:
-
-```bash
-for f in n8n/workflows/*.json; do
-  docker cp "$f" hipaa-n8n:/tmp/ && docker exec hipaa-n8n n8n import:workflow --input=/tmp/$(basename "$f")
-done
-```
-
-Activate each workflow in the editor. Public webhooks are `https://n8n.<DOMAIN>/webhook/...`.
-
-## 3. Vercel
-
-Import the GitHub repo in Vercel → **Root Directory** `frontend` → env var
-`NEXT_PUBLIC_API_URL=https://api.<DOMAIN>` → Deploy. If the Vercel URL changes, update `FRONTEND_URL` in the server `.env` and run `docker compose ... up -d backend`.
-
-## Updating
+## Deploy
 
 ```bash
-git pull && docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+cd backend  && vercel deploy --prod
+cd frontend && vercel deploy --prod
 ```
+
+Tables and SOP embeddings are created on the backend's first start (FastAPI lifespan).

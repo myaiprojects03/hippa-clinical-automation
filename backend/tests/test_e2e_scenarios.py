@@ -118,7 +118,7 @@ async def test_scenario(sc: dict[str, Any]) -> None:
             report = res.guardrail_report
             if res.status == "awaiting_hitl":
                 assert res.dom_verified is True
-                assert Path(res.screenshot_path or "").stat().st_size > 0
+                assert await redis_client.strlen(res.screenshot_path or "") > 0
 
         # 4. Clinician HITL decision
         if sc.get("hitl_decision"):

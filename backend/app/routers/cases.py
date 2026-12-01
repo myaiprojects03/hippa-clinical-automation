@@ -1,20 +1,23 @@
 """Module 5 HTTP router: case queue, split-view detail, screenshot, audit trail, formulary."""
 
+import base64
+import json
 from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import AuditLog, ClinicalCase
-from app.db.session import get_db
+from app.db.session import get_db, redis_client
 from app.schemas.cases import AuditLogOut, CaseDetail, CaseSummary, FormularyItem
 from app.services.fhir_client import FhirClient, FhirClientError
 from app.services.guardrails import FORMULARY
 
 router = APIRouter(prefix="/api/v1", tags=["dashboard"])
+SCENARIOS_FILE = Path(__file__).resolve().parents[2] / "data" / "synthetic_patients.json"
 Db = Annotated[AsyncSession, Depends(get_db)]
 
 
@@ -37,7 +40,9 @@ async def list_cases(db: Db, status: str | None = None, limit: int = Query(200, 
 async def get_case(case_id: str, db: Db) -> CaseDetail:
     case = await _case_or_404(db, case_id)
     detail = CaseDetail.model_validate(case, from_attributes=True)
-    detail.screenshot_available = bool(case.screenshot_path and Path(case.screenshot_path).exists())
+    detail.screenshot_available = bool(
+        case.screenshot_path and await redis_client.exists(case.screenshot_path)
+    )
     if case.fhir_med_request_id:
         try:
             detail.prescription = await FhirClient().get_medication_request(
@@ -49,13 +54,14 @@ async def get_case(case_id: str, db: Db) -> CaseDetail:
 
 
 @router.get("/cases/{case_id}/screenshot")
-async def get_screenshot(case_id: str, db: Db) -> FileResponse:
+async def get_screenshot(case_id: str, db: Db) -> Response:
     case = await _case_or_404(db, case_id)
-    if not case.screenshot_path or not Path(case.screenshot_path).exists():
+    b64 = await redis_client.get(case.screenshot_path) if case.screenshot_path else None
+    if not b64:
         raise HTTPException(404, "No screenshot for this case")
     # Contains PHI (portal shows demographics): never cache outside the clinician's browser.
-    return FileResponse(
-        case.screenshot_path, media_type="image/png", headers={"Cache-Control": "no-store"}
+    return Response(
+        base64.b64decode(b64), media_type="image/png", headers={"Cache-Control": "no-store"}
     )
 
 
@@ -93,3 +99,9 @@ async def formulary() -> list[FormularyItem]:
         )
         for code, f in FORMULARY.items()
     ]
+
+
+@router.get("/demo/scenarios")
+async def demo_scenarios() -> list[dict]:
+    """Fictional end-to-end scenarios for the dashboard's demo page (replaces n8n in the demo)."""
+    return json.loads(SCENARIOS_FILE.read_text())["scenarios"]

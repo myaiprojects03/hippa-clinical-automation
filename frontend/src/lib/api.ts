@@ -93,6 +93,21 @@ export interface SopAnswer {
   citations: { ref: number; doc_title: string; section: string; source_file: string; excerpt: string }[];
 }
 
+export interface DemoScenario {
+  id: string;
+  title: string;
+  intake: Record<string, unknown>;
+  order?: PrescriptionOrder;
+  hitl_decision?: string;
+}
+
+export interface IntakeResult {
+  case_id: string;
+  fhir_patient_id: string;
+  status: string;
+  trello_list: string;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
@@ -129,4 +144,8 @@ export const api = {
   auditLogs: (f: { case_id?: string; service_name?: string; status?: string }) =>
     request<AuditLog[]>(`/api/v1/audit-logs${query(f)}`),
   askSop: (question: string) => post<SopAnswer>("/api/v1/chat/sop", { question }),
+  demoScenarios: () => request<DemoScenario[]>("/api/v1/demo/scenarios"),
+  intake: (payload: unknown) => post<IntakeResult>("/api/v1/intake/connecteam", payload),
+  labResult: (report: unknown) =>
+    post<{ abnormal_flags: string[]; paused_case_ids: string[] }>("/api/v1/labs/webhook", report),
 };

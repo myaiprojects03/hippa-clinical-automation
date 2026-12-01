@@ -1,11 +1,13 @@
 """Module 2C: Zero-PHI Trello Client with OAuth 2.0 Auto-Refresh and Hard PHI Guard."""
 
+import json
 from pathlib import Path
 from typing import Any
 
 import httpx
 
 from app.config import ROOT_ENV_FILE, get_settings
+from app.db.session import redis_client
 from app.security.presidio import assert_zero_phi
 
 FORM_TYPE_LABELS = {
@@ -13,6 +15,10 @@ FORM_TYPE_LABELS = {
     "refill_request": "Refill Request",
     "symptom_checkin": "Symptom Check-in",
 }
+
+# Atlassian rotates the refresh token on every refresh. Serverless hosts can't rewrite .env, so the
+# latest pair also lives in Redis and wins over the env values.
+TOKENS_KEY = "trello:oauth_tokens"
 
 PRIORITY_LABELS = {
     1: "Low",
@@ -66,6 +72,17 @@ class TrelloClient:
         self.settings = get_settings()
         self._access_token = self.settings.trello_access_token
         self._refresh_token = self.settings.trello_refresh_token
+        self._tokens_loaded = False
+
+    async def _load_stored_tokens(self) -> None:
+        if self._tokens_loaded:
+            return
+        self._tokens_loaded = True
+        raw = await redis_client.get(TOKENS_KEY)
+        if raw:
+            stored = json.loads(raw)
+            self._access_token = stored["access_token"]
+            self._refresh_token = stored.get("refresh_token") or self._refresh_token
 
     def get_list_id(self, list_name: str) -> str:
         """Resolve a canonical workflow list name to its configured Trello List ID."""
@@ -105,6 +122,12 @@ class TrelloClient:
             if data.get("refresh_token"):
                 self._refresh_token = data["refresh_token"]
             _persist_env_tokens(self._access_token, self._refresh_token)
+            await redis_client.set(
+                TOKENS_KEY,
+                json.dumps(
+                    {"access_token": self._access_token, "refresh_token": self._refresh_token}
+                ),
+            )
 
     async def _request(
         self,
@@ -119,6 +142,7 @@ class TrelloClient:
         headers = {"Accept": "application/json"}
 
         if self.settings.trello_auth_mode == "oauth2":
+            await self._load_stored_tokens()
             if not self._access_token:
                 await self._refresh_oauth_token()
             headers["Authorization"] = f"Bearer {self._access_token}"

@@ -5,7 +5,6 @@ Seeds cases directly (no Groq) so it's fast and deterministic.
 """
 
 import json
-from pathlib import Path
 
 import httpx
 import pytest
@@ -72,13 +71,13 @@ async def test_path_b_playwright_hitl(decision: str) -> None:
         assert r.status_code == 200, r.text
         body = r.json()
         assert body["status"] == "awaiting_hitl" and body["dom_verified"] is True
-        assert Path(body["screenshot_path"]).stat().st_size > 0
+        assert await redis_client.strlen(body["screenshot_path"]) > 0
         state = json.loads(await redis_client.get(hitl_key(case_id)))
         assert state["status"] == "awaiting_hitl"
 
         # HITL gate: no decision recorded -> agent refuses to click Submit
         with pytest.raises(PortalAgentError, match="No clinician decision"):
-            await resume_portal_submission(case_id, redis_client)
+            await resume_portal_submission(case_id, redis_client, {})
 
         r = await c.post(
             f"/api/v1/pharmacy/hitl/{case_id}/decide",

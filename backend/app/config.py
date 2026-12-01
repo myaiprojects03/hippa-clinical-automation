@@ -62,8 +62,9 @@ class Settings(BaseSettings):
     mock_pharmacy_url: str = "http://localhost:3000/mock-pharmacy"
     mock_pharmacy_username: str = "pharmacist@legacyrx.local"
     mock_pharmacy_password: str = "DemoLegacyPass2026!"
-    playwright_headless: bool = True
-    playwright_video_dir: str = ""  # set to record portal sessions (videos contain PHI)
+    # Browser agent route in the Next.js app; secret must match PORTAL_AGENT_SECRET there.
+    portal_agent_url: str = "http://localhost:3000/api/portal-agent"
+    portal_agent_secret: str = ""
 
     # Path A API-enabled pharmacy (mock receiver hosted in this FastAPI app)
     pharmacy_api_url: str = "http://localhost:8000/api/v1/pharmacy/mock-api/orders"
