@@ -33,6 +33,7 @@ class _PortalSession:
     page: Page
 
     async def close(self) -> None:
+        await self.page.context.close()  # context first, or a recorded video is never written
         await self.browser.close()
         await self.pw.stop()
 
@@ -102,7 +103,17 @@ async def run_legacy_portal_agent(
     base = settings.mock_pharmacy_url.rstrip("/")
     pw = await async_playwright().start()
     browser = await pw.chromium.launch(headless=settings.playwright_headless)
-    session = _PortalSession(pw, browser, await browser.new_page())
+    # Optional evidence/demo recording. Off by default: the video shows vault demographics (PHI).
+    video = (
+        {
+            "record_video_dir": f"{settings.playwright_video_dir}/{case_id}",
+            "record_video_size": {"width": 1280, "height": 800},
+        }
+        if settings.playwright_video_dir
+        else {}
+    )
+    context = await browser.new_context(viewport={"width": 1280, "height": 800}, **video)
+    session = _PortalSession(pw, browser, await context.new_page())
     page = session.page
     try:
         await page.goto(f"{base}/login")

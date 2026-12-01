@@ -65,3 +65,6 @@ Thumbs.db
 *.log
 pgdata/
 n8n_data/
+
+# graphify generated output
+graphify-out/

@@ -63,6 +63,7 @@ class Settings(BaseSettings):
     mock_pharmacy_username: str = "pharmacist@legacyrx.local"
     mock_pharmacy_password: str = "DemoLegacyPass2026!"
     playwright_headless: bool = True
+    playwright_video_dir: str = ""  # set to record portal sessions (videos contain PHI)
 
     # Path A API-enabled pharmacy (mock receiver hosted in this FastAPI app)
     pharmacy_api_url: str = "http://localhost:8000/api/v1/pharmacy/mock-api/orders"

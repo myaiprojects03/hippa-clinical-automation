@@ -1,0 +1,689 @@
+{
+  "description": "15 synthetic end-to-end scenarios. All identities are fictional.",
+  "scenarios": [
+    {
+      "id": "S01",
+      "title": "New intake -> API pharmacy (LDN, no labs needed)",
+      "intake": {
+        "form_type": "new_intake",
+        "pharmacy_mode": "api",
+        "patient": {
+          "first_name": "Imogen",
+          "last_name": "Thackery",
+          "dob": "1990-04-11",
+          "phone": "(206) 555-0101",
+          "email": "imogen.thackery@example.org",
+          "ssn": "123-45-6789",
+          "address": "742 Evergreen Terrace, Springfield"
+        },
+        "clinical_notes": "Imogen Thackery (DOB 1990-04-11, phone (206) 555-0101, SSN 123-45-6789) is a new patient with chronic fibromyalgia pain requesting low dose naltrexone. Stable, no acute symptoms.",
+        "reported_allergies": [],
+        "requested_formulation": "Low dose naltrexone 4.5mg"
+      },
+      "order": {
+        "formulation_code": "LDN-CAP",
+        "dose": 4.5,
+        "dose_unit": "mg/day",
+        "quantity": 30,
+        "refills": 1,
+        "directions": "Take 1 capsule at bedtime"
+      },
+      "expect": {
+        "status": "dispatched",
+        "failed_rules": [],
+        "trello_list": "Completed / Shipped",
+        "order_prefix": "APIRX-",
+        "trail": [
+          "phi_redacted_and_vaulted",
+          "ai_triage_completed",
+          "emr_synced",
+          "trello_card_created",
+          "guardrails_evaluated",
+          "pharmacy_order_submitted"
+        ]
+      }
+    },
+    {
+      "id": "S02",
+      "title": "Refill -> legacy portal -> clinician APPROVES",
+      "intake": {
+        "form_type": "refill_request",
+        "pharmacy_mode": "legacy_portal",
+        "patient": {
+          "first_name": "Rosalind",
+          "last_name": "Okonkwo",
+          "dob": "1972-09-03",
+          "phone": "(312) 555-0102",
+          "email": "rosalind.okonkwo@example.org",
+          "ssn": "123-45-6789",
+          "address": "742 Evergreen Terrace, Springfield"
+        },
+        "clinical_notes": "Rosalind Okonkwo (DOB 1972-09-03, phone (312) 555-0102, SSN 123-45-6789) requests a routine refill of Bi-Est 80/20 cream. Feels well.",
+        "reported_allergies": [
+          "sulfa"
+        ],
+        "requested_formulation": "Bi-Est cream"
+      },
+      "labs_before": [
+        {
+          "days_ago": 20,
+          "flag": "N"
+        }
+      ],
+      "order": {
+        "formulation_code": "BIEST-CREAM",
+        "dose": 2.0,
+        "dose_unit": "mg/day",
+        "quantity": 30,
+        "refills": 2,
+        "directions": "Apply 1 click to inner arm nightly"
+      },
+      "hitl_decision": "approved",
+      "expect": {
+        "status": "dispatched",
+        "failed_rules": [],
+        "trello_list": "Completed / Shipped",
+        "order_prefix": "LRX-",
+        "trail": [
+          "phi_redacted_and_vaulted",
+          "ai_triage_completed",
+          "emr_synced",
+          "trello_card_created",
+          "guardrails_evaluated",
+          "portal_prefilled_awaiting_hitl",
+          "hitl_decision",
+          "pharmacy_order_submitted"
+        ]
+      }
+    },
+    {
+      "id": "S03",
+      "title": "Refill -> legacy portal -> clinician REJECTS",
+      "intake": {
+        "form_type": "refill_request",
+        "pharmacy_mode": "legacy_portal",
+        "patient": {
+          "first_name": "Desmond",
+          "last_name": "Arvelo",
+          "dob": "1968-12-19",
+          "phone": "(415) 555-0103",
+          "email": "desmond.arvelo@example.org",
+          "ssn": "123-45-6789",
+          "address": "742 Evergreen Terrace, Springfield"
+        },
+        "clinical_notes": "Desmond Arvelo (DOB 1968-12-19, phone (415) 555-0103, SSN 123-45-6789) requests a refill of testosterone cypionate cream. No new symptoms.",
+        "reported_allergies": [],
+        "requested_formulation": "Testosterone cream"
+      },
+      "labs_before": [
+        {
+          "days_ago": 30,
+          "flag": "N"
+        }
+      ],
+      "order": {
+        "formulation_code": "TESTO-CREAM",
+        "dose": 50,
+        "dose_unit": "mg/day",
+        "quantity": 30,
+        "refills": 1,
+        "directions": "Apply 1 gram to shoulders each morning"
+      },
+      "hitl_decision": "rejected",
+      "expect": {
+        "status": "rejected",
+        "failed_rules": [],
+        "trello_list": "Hold - Clinical Review",
+        "trail": [
+          "phi_redacted_and_vaulted",
+          "ai_triage_completed",
+          "emr_synced",
+          "trello_card_created",
+          "guardrails_evaluated",
+          "portal_prefilled_awaiting_hitl",
+          "hitl_decision"
+        ]
+      }
+    },
+    {
+      "id": "S04",
+      "title": "Duplicate patient -> vault + EMR deduplication",
+      "intake": {
+        "form_type": "refill_request",
+        "pharmacy_mode": "api",
+        "patient": {
+          "first_name": "Wilhelmina",
+          "last_name": "Castellanos",
+          "dob": "1985-07-25",
+          "phone": "(617) 555-0104",
+          "email": "wilhelmina.castellanos@example.org",
+          "ssn": "123-45-6789",
+          "address": "742 Evergreen Terrace, Springfield"
+        },
+        "clinical_notes": "Wilhelmina Castellanos (DOB 1985-07-25, phone (617) 555-0104, SSN 123-45-6789) asks about her routine progesterone refill.",
+        "reported_allergies": [],
+        "requested_formulation": "Progesterone troche"
+      },
+      "repeat_intake": true,
+      "expect": {
+        "status": "triaged",
+        "failed_rules": null,
+        "trello_list": null,
+        "trail": [
+          "phi_redacted_and_vaulted",
+          "ai_triage_completed",
+          "emr_synced",
+          "trello_card_created"
+        ],
+        "deduplicated": true
+      }
+    },
+    {
+      "id": "S05",
+      "title": "Active-ingredient allergy (estradiol) -> BLOCK",
+      "intake": {
+        "form_type": "refill_request",
+        "pharmacy_mode": "api",
+        "patient": {
+          "first_name": "Priya",
+          "last_name": "Venkataraman",
+          "dob": "1979-02-14",
+          "phone": "(718) 555-0105",
+          "email": "priya.venkataraman@example.org",
+          "ssn": "123-45-6789",
+          "address": "742 Evergreen Terrace, Springfield"
+        },
+        "clinical_notes": "Priya Venkataraman (DOB 1979-02-14, phone (718) 555-0105, SSN 123-45-6789) requests Bi-Est cream refill. Reports a prior reaction to estradiol patches.",
+        "reported_allergies": [
+          "estradiol"
+        ],
+        "requested_formulation": "Bi-Est cream"
+      },
+      "labs_before": [
+        {
+          "days_ago": 15,
+          "flag": "N"
+        }
+      ],
+      "order": {
+        "formulation_code": "BIEST-CREAM",
+        "dose": 1.5,
+        "dose_unit": "mg/day",
+        "quantity": 30,
+        "refills": 1,
+        "directions": "Use as directed once daily"
+      },
+      "expect": {
+        "status": "hold_clinical_review",
+        "failed_rules": [
+          "allergy_active"
+        ],
+        "trello_list": "Hold - Clinical Review",
+        "trail": [
+          "phi_redacted_and_vaulted",
+          "ai_triage_completed",
+          "emr_synced",
+          "trello_card_created",
+          "guardrails_evaluated"
+        ]
+      }
+    },
+    {
+      "id": "S06",
+      "title": "Inactive excipient allergy (peanut oil in troche) -> BLOCK",
+      "intake": {
+        "form_type": "refill_request",
+        "pharmacy_mode": "api",
+        "patient": {
+          "first_name": "Gideon",
+          "last_name": "Marchetti",
+          "dob": "1981-03-22",
+          "phone": "(503) 555-0106",
+          "email": "gideon.marchetti@example.org",
+          "ssn": "123-45-6789",
+          "address": "742 Evergreen Terrace, Springfield"
+        },
+        "clinical_notes": "Gideon Marchetti (DOB 1981-03-22, phone (503) 555-0106, SSN 123-45-6789) requests a progesterone troche refill. Has a peanut allergy.",
+        "reported_allergies": [
+          "peanut"
+        ],
+        "requested_formulation": "Progesterone troche"
+      },
+      "labs_before": [
+        {
+          "days_ago": 10,
+          "flag": "N"
+        }
+      ],
+      "order": {
+        "formulation_code": "PROG-TROCHE",
+        "dose": 100,
+        "dose_unit": "mg/day",
+        "quantity": 30,
+        "refills": 1,
+        "directions": "Dissolve 1 troche under tongue at bedtime"
+      },
+      "expect": {
+        "status": "hold_clinical_review",
+        "failed_rules": [
+          "allergy_excipient"
+        ],
+        "trello_list": "Hold - Clinical Review",
+        "trail": [
+          "phi_redacted_and_vaulted",
+          "ai_triage_completed",
+          "emr_synced",
+          "trello_card_created",
+          "guardrails_evaluated"
+        ]
+      }
+    },
+    {
+      "id": "S07",
+      "title": "Dose above formulary max -> BLOCK",
+      "intake": {
+        "form_type": "refill_request",
+        "pharmacy_mode": "api",
+        "patient": {
+          "first_name": "Thaddeus",
+          "last_name": "Lindqvist",
+          "dob": "1975-06-30",
+          "phone": "(303) 555-0107",
+          "email": "thaddeus.lindqvist@example.org",
+          "ssn": "123-45-6789",
+          "address": "742 Evergreen Terrace, Springfield"
+        },
+        "clinical_notes": "Thaddeus Lindqvist (DOB 1975-06-30, phone (303) 555-0107, SSN 123-45-6789) requests testosterone cream refill at a higher strength.",
+        "reported_allergies": [],
+        "requested_formulation": "Testosterone cream"
+      },
+      "labs_before": [
+        {
+          "days_ago": 40,
+          "flag": "N"
+        }
+      ],
+      "order": {
+        "formulation_code": "TESTO-CREAM",
+        "dose": 250,
+        "dose_unit": "mg/day",
+        "quantity": 30,
+        "refills": 1,
+        "directions": "Use as directed once daily"
+      },
+      "expect": {
+        "status": "hold_clinical_review",
+        "failed_rules": [
+          "dosage"
+        ],
+        "trello_list": "Hold - Clinical Review",
+        "trail": [
+          "phi_redacted_and_vaulted",
+          "ai_triage_completed",
+          "emr_synced",
+          "trello_card_created",
+          "guardrails_evaluated"
+        ]
+      }
+    },
+    {
+      "id": "S08",
+      "title": "Wrong dose unit (mg/week) -> BLOCK",
+      "intake": {
+        "form_type": "refill_request",
+        "pharmacy_mode": "api",
+        "patient": {
+          "first_name": "Marguerite",
+          "last_name": "Abernathy",
+          "dob": "1966-11-08",
+          "phone": "(404) 555-0108",
+          "email": "marguerite.abernathy@example.org",
+          "ssn": "123-45-6789",
+          "address": "742 Evergreen Terrace, Springfield"
+        },
+        "clinical_notes": "Marguerite Abernathy (DOB 1966-11-08, phone (404) 555-0108, SSN 123-45-6789) requests Bi-Est cream refill.",
+        "reported_allergies": [],
+        "requested_formulation": "Bi-Est cream"
+      },
+      "labs_before": [
+        {
+          "days_ago": 25,
+          "flag": "N"
+        }
+      ],
+      "order": {
+        "formulation_code": "BIEST-CREAM",
+        "dose": 2.0,
+        "dose_unit": "mg/week",
+        "quantity": 30,
+        "refills": 1,
+        "directions": "Use as directed once daily"
+      },
+      "expect": {
+        "status": "hold_clinical_review",
+        "failed_rules": [
+          "dosage"
+        ],
+        "trello_list": "Hold - Clinical Review",
+        "trail": [
+          "phi_redacted_and_vaulted",
+          "ai_triage_completed",
+          "emr_synced",
+          "trello_card_created",
+          "guardrails_evaluated"
+        ]
+      }
+    },
+    {
+      "id": "S09",
+      "title": "Expired bloodwork (120 days) -> BLOCK",
+      "intake": {
+        "form_type": "refill_request",
+        "pharmacy_mode": "api",
+        "patient": {
+          "first_name": "Leopold",
+          "last_name": "Varga",
+          "dob": "1970-01-17",
+          "phone": "(512) 555-0109",
+          "email": "leopold.varga@example.org",
+          "ssn": "123-45-6789",
+          "address": "742 Evergreen Terrace, Springfield"
+        },
+        "clinical_notes": "Leopold Varga (DOB 1970-01-17, phone (512) 555-0109, SSN 123-45-6789) requests testosterone cream refill; last labs were months ago.",
+        "reported_allergies": [],
+        "requested_formulation": "Testosterone cream"
+      },
+      "labs_before": [
+        {
+          "days_ago": 120,
+          "flag": "N"
+        }
+      ],
+      "order": {
+        "formulation_code": "TESTO-CREAM",
+        "dose": 40,
+        "dose_unit": "mg/day",
+        "quantity": 30,
+        "refills": 1,
+        "directions": "Use as directed once daily"
+      },
+      "expect": {
+        "status": "hold_clinical_review",
+        "failed_rules": [
+          "lab_recency"
+        ],
+        "trello_list": "Hold - Clinical Review",
+        "trail": [
+          "phi_redacted_and_vaulted",
+          "ai_triage_completed",
+          "emr_synced",
+          "trello_card_created",
+          "guardrails_evaluated"
+        ]
+      }
+    },
+    {
+      "id": "S10",
+      "title": "No bloodwork on file -> BLOCK",
+      "intake": {
+        "form_type": "new_intake",
+        "pharmacy_mode": "api",
+        "patient": {
+          "first_name": "Saoirse",
+          "last_name": "Delacroix",
+          "dob": "1993-08-05",
+          "phone": "(305) 555-0110",
+          "email": "saoirse.delacroix@example.org",
+          "ssn": "123-45-6789",
+          "address": "742 Evergreen Terrace, Springfield"
+        },
+        "clinical_notes": "Saoirse Delacroix (DOB 1993-08-05, phone (305) 555-0110, SSN 123-45-6789) is a new patient requesting progesterone troches for sleep. No labs yet.",
+        "reported_allergies": [],
+        "requested_formulation": "Progesterone troche"
+      },
+      "order": {
+        "formulation_code": "PROG-TROCHE",
+        "dose": 100,
+        "dose_unit": "mg/day",
+        "quantity": 30,
+        "refills": 1,
+        "directions": "Use as directed once daily"
+      },
+      "expect": {
+        "status": "hold_clinical_review",
+        "failed_rules": [
+          "lab_recency"
+        ],
+        "trello_list": "Hold - Clinical Review",
+        "trail": [
+          "phi_redacted_and_vaulted",
+          "ai_triage_completed",
+          "emr_synced",
+          "trello_card_created",
+          "guardrails_evaluated"
+        ]
+      }
+    },
+    {
+      "id": "S11",
+      "title": "Non-formulary compound -> fail closed",
+      "intake": {
+        "form_type": "refill_request",
+        "pharmacy_mode": "api",
+        "patient": {
+          "first_name": "Ambrose",
+          "last_name": "Kowalczyk",
+          "dob": "1960-05-29",
+          "phone": "(612) 555-0111",
+          "email": "ambrose.kowalczyk@example.org",
+          "ssn": "123-45-6789",
+          "address": "742 Evergreen Terrace, Springfield"
+        },
+        "clinical_notes": "Ambrose Kowalczyk (DOB 1960-05-29, phone (612) 555-0111, SSN 123-45-6789) requests a compounded DHEA cream refill.",
+        "reported_allergies": [],
+        "requested_formulation": "DHEA cream"
+      },
+      "labs_before": [
+        {
+          "days_ago": 12,
+          "flag": "N"
+        }
+      ],
+      "order": {
+        "formulation_code": "DHEA-CREAM",
+        "dose": 10,
+        "dose_unit": "mg/day",
+        "quantity": 30,
+        "refills": 1,
+        "directions": "Use as directed once daily"
+      },
+      "expect": {
+        "status": "hold_clinical_review",
+        "failed_rules": [
+          "formulary"
+        ],
+        "trello_list": "Hold - Clinical Review",
+        "trail": [
+          "phi_redacted_and_vaulted",
+          "ai_triage_completed",
+          "emr_synced",
+          "trello_card_created",
+          "guardrails_evaluated"
+        ]
+      }
+    },
+    {
+      "id": "S12",
+      "title": "Abnormal lab (H) after triage -> auto-hold pending refill",
+      "intake": {
+        "form_type": "refill_request",
+        "pharmacy_mode": "api",
+        "patient": {
+          "first_name": "Cordelia",
+          "last_name": "Fairbanks",
+          "dob": "1977-10-12",
+          "phone": "(702) 555-0112",
+          "email": "cordelia.fairbanks@example.org",
+          "ssn": "123-45-6789",
+          "address": "742 Evergreen Terrace, Springfield"
+        },
+        "clinical_notes": "Cordelia Fairbanks (DOB 1977-10-12, phone (702) 555-0112, SSN 123-45-6789) requests testosterone cream refill.",
+        "reported_allergies": [],
+        "requested_formulation": "Testosterone cream"
+      },
+      "labs_after": [
+        {
+          "days_ago": 0,
+          "flag": "H"
+        }
+      ],
+      "expect": {
+        "status": "lab_review_required",
+        "failed_rules": null,
+        "trello_list": "Lab Review Required",
+        "trail": [
+          "phi_redacted_and_vaulted",
+          "ai_triage_completed",
+          "emr_synced",
+          "trello_card_created",
+          "lab_gating_hold"
+        ]
+      }
+    },
+    {
+      "id": "S13",
+      "title": "Abnormal lab (L) while awaiting HITL -> portal session closed",
+      "intake": {
+        "form_type": "refill_request",
+        "pharmacy_mode": "legacy_portal",
+        "patient": {
+          "first_name": "Ignatius",
+          "last_name": "Moreau",
+          "dob": "1964-04-02",
+          "phone": "(919) 555-0113",
+          "email": "ignatius.moreau@example.org",
+          "ssn": "123-45-6789",
+          "address": "742 Evergreen Terrace, Springfield"
+        },
+        "clinical_notes": "Ignatius Moreau (DOB 1964-04-02, phone (919) 555-0113, SSN 123-45-6789) requests Bi-Est cream refill.",
+        "reported_allergies": [],
+        "requested_formulation": "Bi-Est cream"
+      },
+      "labs_before": [
+        {
+          "days_ago": 30,
+          "flag": "N"
+        }
+      ],
+      "order": {
+        "formulation_code": "BIEST-CREAM",
+        "dose": 1.0,
+        "dose_unit": "mg/day",
+        "quantity": 30,
+        "refills": 1,
+        "directions": "Use as directed once daily"
+      },
+      "labs_after": [
+        {
+          "days_ago": 0,
+          "flag": "L"
+        }
+      ],
+      "expect": {
+        "status": "lab_review_required",
+        "failed_rules": [],
+        "trello_list": "Lab Review Required",
+        "trail": [
+          "phi_redacted_and_vaulted",
+          "ai_triage_completed",
+          "emr_synced",
+          "trello_card_created",
+          "guardrails_evaluated",
+          "portal_prefilled_awaiting_hitl",
+          "lab_gating_hold"
+        ],
+        "hitl_closed": true
+      }
+    },
+    {
+      "id": "S14",
+      "title": "Normal lab webhook files bloodwork -> order then passes",
+      "intake": {
+        "form_type": "refill_request",
+        "pharmacy_mode": "api",
+        "patient": {
+          "first_name": "Henrietta",
+          "last_name": "Baptiste",
+          "dob": "1983-12-01",
+          "phone": "(213) 555-0114",
+          "email": "henrietta.baptiste@example.org",
+          "ssn": "123-45-6789",
+          "address": "742 Evergreen Terrace, Springfield"
+        },
+        "clinical_notes": "Henrietta Baptiste (DOB 1983-12-01, phone (213) 555-0114, SSN 123-45-6789) requests Bi-Est cream refill; new labs drawn this week.",
+        "reported_allergies": [],
+        "requested_formulation": "Bi-Est cream"
+      },
+      "labs_before": [
+        {
+          "days_ago": 3,
+          "flag": "N"
+        }
+      ],
+      "order": {
+        "formulation_code": "BIEST-CREAM",
+        "dose": 3.0,
+        "dose_unit": "mg/day",
+        "quantity": 30,
+        "refills": 1,
+        "directions": "Use as directed once daily"
+      },
+      "expect": {
+        "status": "dispatched",
+        "failed_rules": [],
+        "trello_list": "Completed / Shipped",
+        "order_prefix": "APIRX-",
+        "trail": [
+          "phi_redacted_and_vaulted",
+          "ai_triage_completed",
+          "emr_synced",
+          "trello_card_created",
+          "guardrails_evaluated",
+          "pharmacy_order_submitted"
+        ]
+      }
+    },
+    {
+      "id": "S15",
+      "title": "Urgent symptom check-in -> Urgent Escalation",
+      "intake": {
+        "form_type": "symptom_checkin",
+        "pharmacy_mode": "api",
+        "patient": {
+          "first_name": "Bartholomew",
+          "last_name": "Quist",
+          "dob": "1958-07-21",
+          "phone": "(608) 555-0115",
+          "email": "bartholomew.quist@example.org",
+          "ssn": "123-45-6789",
+          "address": "742 Evergreen Terrace, Springfield"
+        },
+        "clinical_notes": "Bartholomew Quist (DOB 1958-07-21, phone (608) 555-0115, SSN 123-45-6789) reports sudden severe chest pain radiating to the left arm, shortness of breath and sweating since this morning.",
+        "reported_allergies": [],
+        "requested_formulation": null
+      },
+      "expect": {
+        "status": "triaged",
+        "failed_rules": null,
+        "trello_list": "Urgent Escalation",
+        "trail": [
+          "phi_redacted_and_vaulted",
+          "ai_triage_completed",
+          "emr_synced",
+          "trello_card_created"
+        ],
+        "min_urgency": 4
+      }
+    }
+  ]
+}
