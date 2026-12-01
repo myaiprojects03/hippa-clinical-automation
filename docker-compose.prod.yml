@@ -8,6 +8,8 @@ services:
     ports: !reset []
   hapi-fhir:
     ports: !reset []
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx1536m  # fits the 6 GB demo VM; raise on a bigger box
 
   n8n:
     ports: !reset []
